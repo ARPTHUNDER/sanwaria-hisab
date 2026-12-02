@@ -71,7 +71,7 @@ button.small{padding:4px 10px;font-size:12.5px}
 <main><div id="view"></div></main>
 <div id="toast"></div>
 <div id="printArea" class="hidden"></div>
-<script src="./xlsx.js"></script>
+
 <script>'use strict';
 /* Sanwaria Hisab - naya app. Sab data isi device par (localStorage). Koi network call nahi. */
 const LS_KEY='sanwariaHisabV1';
@@ -223,8 +223,8 @@ purchase(){
   if(importOpen)return importView();
   const list=db.purchases.slice().reverse();
   return `<div class="actions"><button class="primary" data-pur="new">+ ${L('नई खरीद','New purchase')}</button>
-  <button class="secondary" data-pur="import">${L('Excel से खरीद जोड़ें','Import from Excel')}</button></div>
-  <div class="callout">${L('खरीद बिल का फोटो WhatsApp पर भेजें; मिली Excel फाइल यहां डालें, स्टॉक अपने आप जुड़ेगा। Template "Excel से खरीद" में मिलेगा।','Send the purchase bill photo on WhatsApp; put the returned Excel file here and stock updates itself. Find the template under Import from Excel.')}</div>
+  <button class="secondary" data-pur="import">${L('Excel/CSV से खरीद जोड़ें','Import from Excel/CSV')}</button></div>
+  <div class="callout">${L('खरीद बिल का फोटो WhatsApp पर भेजें; मिली CSV/Excel फाइल यहां डालें, स्टॉक अपने आप जुड़ेगा। Template "Excel/CSV से खरीद" में मिलेगा।','Send the purchase bill photo on WhatsApp; put the returned CSV/Excel file here and stock updates itself. Find the template under Import.')}</div>
   ${list.length?list.slice(0,60).map(p=>`<div class="rowline"><span><b>${esc(p.vendor)}</b> · ${fmtDate(p.date)}<br><small>${p.lines.length} ${L('आइटम','items')} · ${payLabel(p.mode)}</small></span><span style="text-align:right"><b>${money(p.total)}</b><br><button class="ghost small" data-pur-del="${p.id}">${L('हटाएं','Delete')}</button></span></div>`).join(''):emptyBox(L('अभी कोई खरीद नहीं।','No purchases yet.'))}`;
 },
 khata(){
@@ -329,11 +329,11 @@ function purForm(){
 
 /* ---------- import view ---------- */
 function importView(){
-  return `<div class="panel"><h3>${L('Excel से खरीद जोड़ें','Import purchases from Excel')}</h3>
-  <div class="callout">${L('Column यही रखें: <b>Item Name, HSN, GST %, Qty, Rate, Selling Price, Unit, Date, Supplier Name</b>. Date = YYYY-MM-DD. Rate = खरीद का प्रति इकाई रेट. Selling Price खाली छोड़ें तो खरीद रेट + 8% अपने आप भर जाएगा।','Keep these columns: Item Name, HSN, GST %, Qty, Rate, Selling Price, Unit, Date, Supplier Name. Date as YYYY-MM-DD. Rate is the per-unit purchase rate. Blank Selling Price auto-fills at purchase rate + 8%.')}</div>
-  <div class="actions"><button class="secondary" data-imp="template">${L('Excel template डाउनलोड','Download Excel template')}</button></div>
+  return `<div class="panel"><h3>${L('Excel/CSV से खरीद जोड़ें','Import purchases from Excel/CSV')}</h3>
+  <div class="callout">${L('Column यही रखें: <b>Item Name, HSN, GST %, Qty, Rate, Selling Price, Unit, Date, Supplier Name</b>. Date = YYYY-MM-DD. Rate = खरीद का प्रति इकाई रेट. Selling Price खाली छोड़ें तो खरीद रेट + 8% अपने आप भर जाएगा। Excel फाइल हो तो उसमें Save As → CSV करके वही CSV यहां डालें।','Keep these columns: Item Name, HSN, GST %, Qty, Rate, Selling Price, Unit, Date, Supplier Name. Date as YYYY-MM-DD. Rate is the per-unit purchase rate. Blank Selling Price auto-fills at purchase rate + 8%. From Excel use Save As → CSV and put that CSV here.')}</div>
+  <div class="actions"><button class="secondary" data-imp="template">${L('Template डाउनलोड (CSV)','Download template (CSV)')}</button></div>
   ${field('i_date',L('डिफॉल्ट तारीख (Date खाली हो तो)','Default date (if Date blank)'),todayStr(),'date')}
-  <div class="f"><label>${L('फाइल (.xlsx / .csv)','File (.xlsx / .csv)')}</label><input id="impFile" type="file" accept=".xlsx,.csv"></div>
+  <div class="f"><label>${L('फाइल (.csv)','File (.csv)')}</label><input id="impFile" type="file" accept=".csv,text/csv"></div>
   <div id="impOut"></div>
   <div class="actions"><button class="ghost" data-pur="cancel">${L('वापस','Back')}</button></div></div>`;
 }
@@ -635,12 +635,30 @@ function bindSettings(){
   }catch(e){toast(e.message,true);}};
 }
 
+""/* CSV parser: handles quotes, commas, newlines inside quotes */
+function parseCSV(text){
+  const out=[];let row=[],cur='',q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c=='"'){if(text[i+1]=='"'){cur+='"';i++;}else q=false;}
+      else cur+=c;
+    }else{
+      if(c=='"')q=true;
+      else if(c==','){row.push(cur);cur='';}
+      else if(c=='\n'){row.push(cur);out.push(row);row=[];cur='';}
+      else if(c=='\r'){}
+      else cur+=c;
+    }
+  }
+  if(cur!==''||row.length){row.push(cur);out.push(row);}
+  return out;
+}
+
 /* ---------- import ---------- */
 function bindImport(){
   $('[data-imp="template"]').onclick=()=>{
-    const rows=[['Item Name','HSN','GST %','Qty','Rate','Selling Price','Unit','Date','Supplier Name'],['Maggi 560g Case','19023010',5,2,1258.19,'','Case',todayStr(),'Gayatri Enterprises']];
-    const ws=XLSX.utils.aoa_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Purchase');
-    XLSX.writeFile(wb,'sanwaria-purchase-template.xlsx');
+    downloadCSV('sanwaria-purchase-template.csv',[['Item Name','HSN','GST %','Qty','Rate','Selling Price','Unit','Date','Supplier Name'],['Maggi 560g Case (example - delete this row)','19023010',5,2,1258.19,'','Case',todayStr(),'Gayatri Enterprises']]);
     toast(L('Template डाउनलोड हो गया।','Template downloaded.'));
   };
   $('impFile').onchange=async e=>{
@@ -648,12 +666,11 @@ function bindImport(){
     try{
       if(f.size>5*1024*1024)throw Error(L('फाइल 5 MB से छोटी रखें।','Keep the file under 5 MB.'));
       const buf=await f.arrayBuffer();
-      const wb=XLSX.read(buf,{type:'array',cellDates:true});
-      const sheet=wb.SheetNames[0];
-      const all=XLSX.utils.sheet_to_json(wb.Sheets[sheet],{header:1,defval:'',raw:true});
+      const text=new TextDecoder('utf-8').decode(buf).replace(/^\uFEFF/,'');
+      const all=parseCSV(text);
       if(!all.length)throw Error(L('फाइल खाली है।','The file is empty.'));
       const headers=all[0].map(String);
-      const rows=all.slice(1).filter(r=>r.some(v=>v!==''&&v!==null)).map(r=>Object.fromEntries(headers.map((h,n)=>[h,r[n]instanceof Date?r[n].toISOString().slice(0,10):(r[n]??'')])) );
+      const rows=all.slice(1).filter(r=>r.some(v=>v!==''&&v!==null)).map(r=>Object.fromEntries(headers.map((h,n)=>[h,(r[n]??'').toString().trim()])));
       if(!rows.length||rows.length>5000)throw Error(L('1 से 5000 पंक्तियां रखें।','Keep 1 to 5000 rows.'));
       const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new Uint8Array(buf)))).map(n=>n.toString(16).padStart(2,'0')).join('');
       if(db.meta.hashes.includes(hash))throw Error(L('यह फाइल पहले जुड़ चुकी है। दोबारा स्टॉक नहीं जोड़ा गया।','This file was already imported. Stock was not added again.'));

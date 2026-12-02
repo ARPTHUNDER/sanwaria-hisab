@@ -1,0 +1,725 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sanwaria Hisab</title>
+<meta name="theme-color" content="#14532d">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--green:#14532d;--green2:#16a34a;--bg:#f1f5f1;--card:#fff;--ink:#111827;--mut:#6b7280;--red:#b3261e;--line:#e5e7eb}
+body{font-family:system-ui,'Noto Sans Devanagari',sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45}
+header{position:sticky;top:0;z-index:5;background:var(--green);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .d{font-size:12px;opacity:.85}
+#backBtn,#langBtn{background:#ffffff22;border:0;color:#fff;font-size:15px;padding:7px 12px;border-radius:8px;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:14px 12px 90px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.metric{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.metric span{font-size:12.5px;color:var(--mut);display:block}
+.metric b{font-size:20px}
+.metric.good b{color:var(--green2)}.metric.warn b{color:#b45309}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+button.big{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 10px;font-size:16.5px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ink)}
+button.big .ic{font-size:26px}
+button.big:active{background:#e7f3ea}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.panel h3{margin-bottom:10px;font-size:16px}
+.panel h4{margin:12px 0 8px;font-size:14.5px;color:var(--mut)}
+.rowline{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.rowline:last-child{border-bottom:0}
+.rowline small{color:var(--mut)}
+.red{color:var(--red)}.green{color:var(--green2)}
+.big-t{font-size:18px;border-top:2px solid var(--ink);padding-top:10px}
+.empty{padding:18px;text-align:center;color:var(--mut)}
+.f{margin-bottom:10px}
+.f label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;padding:11px 12px;font-size:16px;border:1px solid #cbd5d1;border-radius:10px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--green2);border-color:var(--green2)}
+.grid2f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3f{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.actions{display:flex;gap:10px;margin:12px 0}
+button.primary{background:var(--green);color:#fff;border:0;border-radius:10px;padding:13px 18px;font-size:16px;font-weight:600;cursor:pointer;flex:1}
+button.secondary{background:#dcfce7;color:var(--green);border:1px solid #86c99b;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer;flex:1}
+button.ghost{background:none;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14.5px;cursor:pointer;color:var(--ink)}
+button.small{padding:4px 10px;font-size:12.5px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:16px;font-weight:600;cursor:pointer}
+.seg button.segon{background:var(--green);color:#fff;border-color:var(--green)}
+.callout{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.callout.bad{background:#fef2f2;border-color:#fecaca}
+.totbox{background:#f8faf8;border:1px dashed #cbd5d1;border-radius:10px;padding:6px 12px;margin-top:10px}
+.note{font-size:12.5px;color:var(--mut);margin-top:8px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 18px;border-radius:10px;font-size:14.5px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw;text-align:center;z-index:9}
+#toast.show{opacity:1}
+#toast.bad{background:var(--red)}
+.hidden{display:none}
+#printArea{display:none}
+.receipt{font-size:11px;color:#000;background:#fff}
+.receipt .rc{text-align:center}
+.receipt .brand{font-size:14px}
+.receipt .tag{border:1px solid #000;display:inline-block;padding:1px 6px;margin-top:3px;font-weight:700}
+.receipt hr{border:0;border-top:1px dashed #000;margin:4px 0}
+.receipt .pr{display:flex;justify-content:space-between;gap:8px}
+.receipt .pr.tot{font-size:13px;border-top:1px solid #000;margin-top:2px;padding-top:2px}
+.receipt .small{font-size:9.5px;color:#222}
+.receipt .ri{margin:3px 0}
+@media(max-width:420px){.grid3f{grid-template-columns:1fr 1fr}.metric b{font-size:17px}}
+</style></head><body>
+<header>
+<button id="backBtn" style="display:none">←</button>
+<div style="flex:1;min-width:0"><h1 id="shopHead"></h1><div class="d" id="dateHead"></div></div>
+<button id="langBtn"></button>
+</header>
+<main><div id="view"></div></main>
+<div id="toast"></div>
+<div id="printArea" class="hidden"></div>
+<script src="./xlsx.js"></script>
+<script>'use strict';
+/* Sanwaria Hisab - naya app. Sab data isi device par (localStorage). Koi network call nahi. */
+const LS_KEY='sanwariaHisabV1';
+let db=null;
+let route='home';
+let editingBill=null, editingPurchase=null, billLines=[], purLines=[], billGst=true;
+let importData=null;
+
+const $=id=>document.getElementById(id);
+const clone=x=>JSON.parse(JSON.stringify(x));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const p2=n=>Math.round((Number(n)+Number.EPSILON)*100)/100;
+const money=n=>'\u20B9'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const qtyn=n=>Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:3});
+const todayStr=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
+const fmtDate=d=>{if(!d)return'';const[x,y,z]=d.split('-');return z+'/'+y+'/'+x;};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L=(hi,en)=>db.settings.lang==='en'?en:hi;
+
+function blank(){return{
+  settings:{shopName:'SANWARIA GALLA BHANDAR',address:'Tiwari Gali, Khetrajpur, Sambalpur, Odisha 768003',gstin:'',stateCode:'21 (Odisha)',lang:'hi',nextNo:1},
+  items:[],customers:[],vendors:[],bills:[],purchases:[],custPay:[],vendPay:[],meta:{hashes:[]}
+};}
+function save(){localStorage.setItem(LS_KEY,JSON.stringify(db));}
+function load(){
+  try{const raw=localStorage.getItem(LS_KEY);if(!raw){db=blank();save();return;}
+    const d=JSON.parse(raw);db=Object.assign(blank(),d);db.settings=Object.assign(blank().settings,d.settings||{});db.meta=Object.assign({hashes:[]},d.meta||{});
+    for(const k of['items','customers','vendors','bills','purchases','custPay','vendPay'])if(!Array.isArray(db[k]))db[k]=[];
+  }catch(e){db=blank();}
+}
+function toast(msg,bad){const t=$('toast');t.textContent=msg;t.className='show'+(bad?' bad':'');setTimeout(()=>t.className='',2600);}
+function num(v,label,min){const n=Number(v);if(!Number.isFinite(n)||n<(min??0))throw Error((label||L('रकम','Value'))+' '+L('सही भरें।','is not valid.'));return n;}
+function chkDate(d){if(!/^\d{4}-\d{2}-\d{2}$/.test(d))throw Error(L('तारीख सही भरें।','Enter a valid date.'));return d;}
+
+/* ---------- directories ---------- */
+const norm=s=>String(s||'').trim();
+const low=s=>norm(s).toLocaleLowerCase();
+function findCust(name){return db.customers.find(c=>low(c.name)===low(name));}
+function findVend(name){return db.vendors.find(v=>low(v.name)===low(name));}
+function ensureCust(name){name=norm(name);if(!name)return null;let c=findCust(name);if(!c){c={id:uid(),name,phone:''};db.customers.push(c);}return c;}
+function ensureVend(name){name=norm(name);if(!name)return null;let v=findVend(name);if(!v){v={id:uid(),name,phone:''};db.vendors.push(v);}return v;}
+function findItem(name){return db.items.find(i=>low(i.name)===low(name));}
+function ensureItem(o){let it=findItem(o.name);if(!it){it={id:uid(),name:norm(o.name),hsn:o.hsn||'',gst:Number(o.gst)||0,unit:o.unit||'Pc',prate:Number(o.prate)||0,srate:Number(o.srate)||0,stock:0,low:5};db.items.push(it);}
+  else{if(o.hsn&&!it.hsn)it.hsn=o.hsn;if(o.prate)it.prate=o.prate;if(o.srate)it.srate=o.srate;}return it;}
+
+/* ---------- ledgers ---------- */
+function custLedger(){
+  const map={};
+  for(const b of db.bills)if(b.mode==='Credit'){const k=low(b.customer);map[k]=map[k]||{name:b.customer,billed:0,paid:0};map[k].billed+=b.total;}
+  for(const p of db.custPay){const k=low(p.name);map[k]=map[k]||{name:p.name,billed:0,paid:0};map[k].paid+=p.amount;}
+  for(const c of db.customers){const k=low(c.name);if(map[k])map[k].name=c.name;}
+  return Object.values(map).map(x=>({...x,balance:p2(x.billed-x.paid)})).sort((a,b)=>b.balance-a.balance);
+}
+function vendLedger(){
+  const map={};
+  for(const p of db.purchases)if(p.mode==='Credit'){const k=low(p.vendor);map[k]=map[k]||{name:p.vendor,billed:0,paid:0};map[k].billed+=p.total;}
+  for(const p of db.vendPay){const k=low(p.name);map[k]=map[k]||{name:p.name,billed:0,paid:0};map[k].paid+=p.amount;}
+  for(const v of db.vendors){const k=low(v.name);if(map[k])map[k].name=v.name;}
+  return Object.values(map).map(x=>({...x,balance:p2(x.billed-x.paid)})).sort((a,b)=>b.balance-a.balance);
+}
+
+/* ---------- bill calc ---------- */
+function calcLines(lines,gst){
+  let sub=0,tax=0;
+  const out=lines.map(l=>{
+    const amt=p2(l.qty*l.rate);
+    const t=gst?p2(amt*(Number(l.gst)||0)/100):0;
+    sub=p2(sub+amt);tax=p2(tax+t);
+    return{...l,amount:amt,tax:t,total:p2(amt+t)};
+  });
+  return{lines:out,subtotal:sub,tax,total:p2(sub+tax)};
+}
+
+/* ---------- navigation ---------- */
+function nav(r){route=r;render();window.scrollTo(0,0);}
+function render(){
+  document.documentElement.lang=db.settings.lang;
+  $('shopHead').textContent=db.settings.shopName;
+  $('dateHead').textContent=new Date().toLocaleDateString(db.settings.lang==='en'?'en-IN':'hi-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  $('langBtn').textContent=db.settings.lang==='en'?'हिन्दी':'English';
+  const back=route!=='home';
+  $('backBtn').style.display=back?'':'none';
+  $('view').innerHTML=views[route]();
+  bind(route);
+}
+function toggleLang(){db.settings.lang=db.settings.lang==='en'?'hi':'en';save();render();}
+
+/* ---------- shared html ---------- */
+const field=(id,label,val,type,extra)=>`<div class="f"><label for="${id}">${label}</label><input id="${id}" type="${type||'text'}" value="${esc(val??'')}" ${extra||''}></div>`;
+const selHtml=(id,label,opts,val)=>`<div class="f"><label for="${id}">${label}</label><select id="${id}">${opts.map(o=>`<option value="${esc(o[0])}" ${o[0]===val?'selected':''}>${esc(o[1])}</option>`).join('')}</select></div>`;
+const emptyBox=t=>`<div class="empty">${t}</div>`;
+const custNames=()=>db.customers.map(c=>c.name).sort();
+const vendNames=()=>db.vendors.map(v=>v.name).sort();
+const itemById=id=>db.items.find(i=>i.id===id);
+const UNITS=['Pc','Pkt','Kg','Gram','Ltr','ml','Bag','Case','Pack','Tin','Box','Quintal'];
+const GSTRATES=[0,5,12,18,28];
+function payOpts(v){return selHtml('f_mode',L('भुगतान','Payment'),[['Cash',L('नकद','Cash')],['UPI','UPI'],['Credit',L('उधार','Credit')]],v||'Cash');}
+
+/* ================= VIEWS ================= */
+const views={
+home(){
+  const t=todayStr();
+  const todaySales=p2(db.bills.filter(b=>b.date===t).reduce((s,b)=>s+b.total,0));
+  const month=t.slice(0,7);
+  const monthSales=p2(db.bills.filter(b=>b.date.slice(0,7)===month).reduce((s,b)=>s+b.total,0));
+  const udhaar=p2(custLedger().reduce((s,c)=>s+Math.max(0,c.balance),0));
+  const payable=p2(vendLedger().reduce((s,v)=>s+Math.max(0,v.balance),0));
+  const lowItems=db.items.filter(i=>i.stock<=i.low);
+  const m=(l,v,cls)=>`<div class="metric ${cls||''}"><span>${l}</span><b>${v}</b></div>`;
+  const btn=(r,ic,l)=>`<button class="big" data-nav="${r}"><span class="ic">${ic}</span>${l}</button>`;
+  return `<div class="metrics">
+    ${m(L('आज की बिक्री',"Today's sales"),money(todaySales),'good')}
+    ${m(L('इस महीने की बिक्री','Sales this month'),money(monthSales))}
+    ${m(L('ग्राहकों पर उधार','Customer credit'),money(udhaar),'warn')}
+    ${m(L('सप्लायर को देना','Payable to suppliers'),money(payable),'warn')}
+  </div>
+  <div class="grid2">
+    ${btn('bill','🧾',L('बिक्री बिल','Sales bill'))}
+    ${btn('purchase','📦',L('खरीद','Purchase'))}
+    ${btn('items','📋',L('माल और स्टॉक','Items & stock'))}
+    ${btn('khata','📒',L('उधार खाता','Credit ledger'))}
+    ${btn('vendors','🚚',L('सप्लायर','Suppliers'))}
+    ${btn('reports','📊',L('रिपोर्ट','Reports'))}
+    ${btn('backup','💾',L('बैकअप','Backup'))}
+    ${btn('settings','⚙️',L('दुकान सेटिंग','Shop settings'))}
+  </div>
+  ${lowItems.length?`<div class="panel"><h3>${L('कम स्टॉक','Low stock')} (${lowItems.length})</h3>${lowItems.slice(0,10).map(i=>`<div class="rowline"><span>${esc(i.name)}</span><b class="red">${qtyn(i.stock)} ${esc(i.unit)}</b></div>`).join('')}</div>`:''}
+  ${db.bills.length?`<div class="panel"><h3>${L('आखिरी बिल','Latest bills')}</h3>${db.bills.slice(-5).reverse().map(b=>billLine(b)).join('')}</div>`:''}`;
+},
+
+/* ---------- BILLING ---------- */
+bill(){
+  if(billFormOpen)return billForm();
+  const q=(this._bq||'').toLocaleLowerCase();
+  const list=db.bills.filter(b=>!q||b.customer.toLocaleLowerCase().includes(q)||b.no.toLocaleLowerCase().includes(q)).slice().reverse();
+  return `<div class="actions"><button class="primary" data-bill="new">+ ${L('नया बिल','New bill')}</button></div>
+  <div class="f"><input id="bq" placeholder="${L('बिल नंबर / ग्राहक से खोजें','Search by bill no / customer')}" value="${esc(this._bq||'')}"></div>
+  ${list.length?list.slice(0,60).map(b=>billLine(b,true)).join(''):emptyBox(L('अभी कोई बिल नहीं। ऊपर नया बिल बनाएं।','No bills yet. Make a new one above.'))}`;
+},
+items(){
+  const q=(this._iq||'').toLocaleLowerCase();
+  const list=db.items.filter(i=>!q||i.name.toLocaleLowerCase().includes(q)||(i.hsn||'').includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+  return `<div class="actions"><button class="primary" data-item="new">+ ${L('नया माल','New item')}</button></div>
+  <div class="f"><input id="iq" placeholder="${L('माल खोजें','Search items')}" value="${esc(this._iq||'')}"></div>
+  <div class="panel">${list.length?list.slice(0,200).map(i=>`<div class="rowline"><span><b>${esc(i.name)}</b><br><small>HSN ${esc(i.hsn)||'-'} · GST ${i.gst}% · ${esc(i.unit)} · ${L('खरीद','Cost')} ${money(i.prate)} · ${L('बिक्री','Sale')} ${money(i.srate)}</small></span><span style="text-align:right"><b class="${i.stock<=i.low?'red':''}">${qtyn(i.stock)}</b><br><button class="ghost small" data-item-edit="${i.id}">${L('बदलें','Edit')}</button></span></div>`).join(''):emptyBox(L('माल सूची खाली है।','No items yet.'))}</div>`;
+},
+purchase(){
+  if(purFormOpen)return purForm();
+  if(importOpen)return importView();
+  const list=db.purchases.slice().reverse();
+  return `<div class="actions"><button class="primary" data-pur="new">+ ${L('नई खरीद','New purchase')}</button>
+  <button class="secondary" data-pur="import">${L('Excel से खरीद जोड़ें','Import from Excel')}</button></div>
+  <div class="callout">${L('खरीद बिल का फोटो WhatsApp पर भेजें; मिली Excel फाइल यहां डालें, स्टॉक अपने आप जुड़ेगा। Template "Excel से खरीद" में मिलेगा।','Send the purchase bill photo on WhatsApp; put the returned Excel file here and stock updates itself. Find the template under Import from Excel.')}</div>
+  ${list.length?list.slice(0,60).map(p=>`<div class="rowline"><span><b>${esc(p.vendor)}</b> · ${fmtDate(p.date)}<br><small>${p.lines.length} ${L('आइटम','items')} · ${payLabel(p.mode)}</small></span><span style="text-align:right"><b>${money(p.total)}</b><br><button class="ghost small" data-pur-del="${p.id}">${L('हटाएं','Delete')}</button></span></div>`).join(''):emptyBox(L('अभी कोई खरीद नहीं।','No purchases yet.'))}`;
+},
+khata(){
+  const rows=custLedger();
+  const total=p2(rows.reduce((s,r)=>s+Math.max(0,r.balance),0));
+  return `<div class="metrics">${`<div class="metric warn"><span>${L('कुल उधार बाकी','Total credit due')}</span><b>${money(total)}</b></div>`}</div>
+  <div class="actions"><button class="primary" data-khata="pay">${L('उधार जमा करें','Receive payment')}</button></div>
+  ${rows.length?rows.map(r=>`<div class="rowline"><span><b>${esc(r.name)}</b><br><small>${L('बिल','Billed')} ${money(r.billed)} · ${L('जमा','Paid')} ${money(r.paid)}</small></span><span style="text-align:right"><b class="${r.balance>0?'red':'green'}">${money(r.balance)}</b><br><button class="ghost small" data-khata-view="${esc(r.name)}">${L('हिसाब','Ledger')}</button></span></div>`).join(''):emptyBox(L('कोई उधार नहीं।','No credit entries.'))}`;
+},
+vendors(){
+  const rows=vendLedger();
+  const total=p2(rows.reduce((s,r)=>s+Math.max(0,r.balance),0));
+  return `<div class="metrics">${`<div class="metric warn"><span>${L('सप्लायर को कुल देना','Total payable')}</span><b>${money(total)}</b></div>`}</div>
+  <div class="actions"><button class="primary" data-vend="pay">${L('सप्लायर को भुगतान','Pay supplier')}</button></div>
+  ${rows.length?rows.map(r=>`<div class="rowline"><span><b>${esc(r.name)}</b><br><small>${L('खरीद','Purchased')} ${money(r.billed)} · ${L('चुकाया','Paid')} ${money(r.paid)}</small></span><span style="text-align:right"><b class="${r.balance>0?'red':'green'}">${money(r.balance)}</b><br><button class="ghost small" data-vend-view="${esc(r.name)}">${L('हिसाब','Ledger')}</button></span></div>`).join(''):emptyBox(L('कोई सप्लायर उधार नहीं।','No supplier dues.'))}`;
+},
+reports(){
+  const t=todayStr();
+  return `<div class="panel"><h3>${L('रिपोर्ट का समय','Report period')}</h3><div class="grid2f">
+  ${field('rFrom',L('से','From'),t.slice(0,8)+'01','date')}${field('rTo',L('तक','To'),t,'date')}</div>
+  <div class="actions" style="flex-wrap:wrap">
+  <button class="primary" data-rep="sales">${L('बिक्री रिपोर्ट','Sales report')}</button>
+  <button class="secondary" data-rep="gst">${L('GST सारांश','GST summary')}</button>
+  <button class="secondary" data-rep="purchase">${L('खरीद रिपोर्ट','Purchase report')}</button>
+  <button class="ghost" data-rep="stock">${L('स्टॉक सूची (CSV)','Stock list (CSV)')}</button>
+  </div></div><div id="repOut"></div>`;
+},
+backup(){
+  return `<div class="panel"><h3>${L('बैकअप','Backup')}</h3>
+  <p>${L('सारा हिसाब इसी डिवाइस पर रहता है। हफ्ते में एक बार बैकअप फाइल डाउनलोड करके संभाल कर रखें।','All records stay on this device. Download a backup file once a week and keep it safe.')}</p>
+  <div class="actions"><button class="primary" data-back="down">${L('बैकअप डाउनलोड करें','Download backup')}</button></div>
+  <div class="f"><label>${L('बैकअप से वापस लाएं','Restore from backup')}</label><input id="restoreFile" type="file" accept=".json"></div>
+  <p class="note">${L('वापस लाते समय इस डिवाइस का मौजूदा हिसाब बैकअप वाले से बदल जाएगा।','Restoring replaces the current records on this device with the backup.')}</p></div>
+  <div class="panel"><h3>${L('एक नजर','At a glance')}</h3>
+  <div class="rowline"><span>${L('माल','Items')}</span><b>${db.items.length}</b></div>
+  <div class="rowline"><span>${L('बिल','Bills')}</span><b>${db.bills.length}</b></div>
+  <div class="rowline"><span>${L('खरीद','Purchases')}</span><b>${db.purchases.length}</b></div></div>`;
+},
+settings(){
+  const s=db.settings;
+  return `<div class="panel"><h3>${L('बिल पर दुकान की जानकारी','Shop details on bills')}</h3>
+  ${field('sName',L('दुकान का नाम','Shop name'),s.shopName)}
+  ${field('sAddr',L('पता','Address'),s.address)}
+  ${field('sGstin','GSTIN',s.gstin,'text','maxlength="15" placeholder="21ABCDE1234F1Z5"')}
+  ${field('sState',L('राज्य कोड','State code'),s.stateCode)}
+  ${field('sNext',L('अगला बिल नंबर','Next bill number'),s.nextNo,'number','min="1"')}
+  <div class="actions"><button class="primary" data-set="save">${L('सेव करें','Save')}</button></div>
+  <p class="note">${s.gstin?'':L('GSTIN खाली है: GST बिल पर "GSTIN नहीं भरा" लिखा आएगा।','GSTIN empty: GST bills will print a missing-GSTIN note.')}</p></div>`;
+},
+};
+
+function payLabel(m){return{Cash:L('नकद','Cash'),UPI:'UPI',Credit:L('उधार','Credit')}[m]||m;}
+function billLine(b,acts){
+  return `<div class="rowline"><span><b>${esc(b.no)}</b> · ${esc(b.customer)} · ${fmtDate(b.date)}<br><small>${b.gst?'GST':L('बिना GST','No GST')} · ${payLabel(b.mode)} · ${b.lines.length} ${L('आइटम','items')}</small></span>
+  <span style="text-align:right"><b>${money(b.total)}</b>${acts?`<br><button class="ghost small" data-bill-print="${b.id}">${L('प्रिंट','Print')}</button> <button class="ghost small" data-bill-del="${b.id}">${L('हटाएं','Delete')}</button>`:''}</span></div>`;
+}
+
+/* ---------- bill form ---------- */
+function billForm(){
+  const b=editingBill;
+  billGst=b?b.gst:billGst;
+  const linesHtml=billLines.map((l,n)=>`<div class="rowline"><span>${n+1}. ${esc(l.name)}<br><small>${qtyn(l.qty)} ${esc(l.unit)} × ${money(l.rate)}${billGst?' · GST '+l.gst+'%':''}</small></span><span style="text-align:right"><b>${money(p2(l.qty*l.rate*(billGst?1+(Number(l.gst)||0)/100:1)))}</b><br><button class="ghost small" data-bline-del="${n}">✕</button></span></div>`).join('');
+  const c=calcLines(billLines,billGst);
+  return `<div class="panel"><h3>${b?L('बिल बदलें','Edit bill'):L('नया बिल','New bill')}</h3>
+  <div class="grid2f">${field('f_date',L('तारीख','Date'),b?b.date:todayStr(),'date')}${payOpts(b?b.mode:'Cash')}</div>
+  ${field('f_cust',L('ग्राहक (खाली = नकद ग्राहक)','Customer (blank = cash customer)'),b?b.customer:'','text','list="custList"')}<datalist id="custList">${custNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <div class="f"><label>${L('बिल का प्रकार','Bill type')}</label><div class="seg">
+    <button type="button" class="${billGst?'segon':''}" data-gst="1">GST ${L('बिल','bill')}</button>
+    <button type="button" class="${!billGst?'segon':''}" data-gst="0">${L('बिना GST','Non-GST')}</button>
+  </div></div>
+  <h4>${L('माल जोड़ें','Add items')}</h4>
+  <div class="f"><label>${L('माल','Item')}</label><select id="bl_item"><option value="">${L('-- चुनें या नीचे नाम लिखें --','-- choose or type below --')}</option>${db.items.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(i=>`<option value="${i.id}">${esc(i.name)} (${qtyn(i.stock)} ${esc(i.unit)})</option>`).join('')}</select></div>
+  ${field('bl_name',L('नया माल का नाम (सूची में न हो तो)','New item name (if not in list)'),'')}
+  <div class="grid3f">${field('bl_qty',L('मात्रा','Qty'),'1','number','step="any" min="0"')}${field('bl_rate',L('रेट','Rate'),'','number','step="any" min="0"')}${billGst?field('bl_gst','GST %','5','number','step="any" min="0" list="gstList"')+'<datalist id="gstList">'+GSTRATES.map(g=>`<option value="${g}">`).join('')+'</datalist>':''}</div>
+  <div class="grid2f">${selHtml('bl_unit',L('इकाई','Unit'),UNITS.map(u=>[u,u]),'Pc')}<div class="f"><label>&nbsp;</label><button class="secondary" data-bline="add" style="width:100%">${L('लाइन जोड़ें','Add line')}</button></div></div>
+  ${linesHtml}
+  <div class="totbox"><div class="rowline"><span>${L('उप-योग','Subtotal')}</span><b>${money(c.subtotal)}</b></div>
+  ${billGst?`<div class="rowline"><span>GST</span><b>${money(c.tax)}</b></div>`:''}
+  <div class="rowline big-t"><span>${L('कुल','Total')}</span><b>${money(c.total)}</b></div></div>
+  <div class="actions"><button class="primary" data-bill="save">${L('बिल सेव करें','Save bill')}</button>
+  <button class="ghost" data-bill="cancel">${L('वापस','Back')}</button></div></div>`;
+}
+
+/* ---------- purchase form ---------- */
+function purForm(){
+  const linesHtml=purLines.map((l,n)=>`<div class="rowline"><span>${n+1}. ${esc(l.name)}<br><small>${qtyn(l.qty)} ${esc(l.unit)} × ${money(l.rate)}</small></span><span style="text-align:right"><b>${money(p2(l.qty*l.rate))}</b><br><button class="ghost small" data-pline-del="${n}">✕</button></span></div>`).join('');
+  const total=p2(purLines.reduce((s,l)=>s+l.qty*l.rate,0));
+  return `<div class="panel"><h3>${L('नई खरीद','New purchase')}</h3>
+  <div class="grid2f">${field('p_date',L('तारीख','Date'),todayStr(),'date')}${payOpts('Cash').replace('id="f_mode"','id="p_mode"')}</div>
+  ${field('p_vendor',L('सप्लायर','Supplier'),'','text','list="vendList" required')}<datalist id="vendList">${vendNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <h4>${L('माल जोड़ें','Add items')}</h4>
+  <div class="f"><label>${L('माल','Item')}</label><select id="pl_item"><option value="">${L('-- चुनें या नीचे नाम लिखें --','-- choose or type below --')}</option>${db.items.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(i=>`<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select></div>
+  ${field('pl_name',L('नया माल का नाम (सूची में न हो तो)','New item name (if not in list)'),'')}
+  <div class="grid3f">${field('pl_qty',L('मात्रा','Qty'),'1','number','step="any" min="0"')}${field('pl_rate',L('खरीद रेट','Purchase rate'),'','number','step="any" min="0"')}${field('pl_hsn','HSN','')}</div>
+  <div class="grid3f">${selHtml('pl_unit',L('इकाई','Unit'),UNITS.map(u=>[u,u]),'Pc')}${field('pl_gst','GST %','5','number','step="any" min="0"')}${field('pl_srate',L('बिक्री रेट (खाली = +8%)','Selling rate (blank = +8%)'),'','number','step="any" min="0"')}</div>
+  <div class="actions"><button class="secondary" data-pline="add">${L('लाइन जोड़ें','Add line')}</button></div>
+  ${linesHtml}
+  <div class="totbox"><div class="rowline big-t"><span>${L('कुल खरीद','Purchase total')}</span><b>${money(total)}</b></div></div>
+  <div class="actions"><button class="primary" data-pur="save">${L('खरीद सेव करें','Save purchase')}</button>
+  <button class="ghost" data-pur="cancel">${L('वापस','Back')}</button></div></div>`;
+}
+
+/* ---------- import view ---------- */
+function importView(){
+  return `<div class="panel"><h3>${L('Excel से खरीद जोड़ें','Import purchases from Excel')}</h3>
+  <div class="callout">${L('Column यही रखें: <b>Item Name, HSN, GST %, Qty, Rate, Selling Price, Unit, Date, Supplier Name</b>. Date = YYYY-MM-DD. Rate = खरीद का प्रति इकाई रेट. Selling Price खाली छोड़ें तो खरीद रेट + 8% अपने आप भर जाएगा।','Keep these columns: Item Name, HSN, GST %, Qty, Rate, Selling Price, Unit, Date, Supplier Name. Date as YYYY-MM-DD. Rate is the per-unit purchase rate. Blank Selling Price auto-fills at purchase rate + 8%.')}</div>
+  <div class="actions"><button class="secondary" data-imp="template">${L('Excel template डाउनलोड','Download Excel template')}</button></div>
+  ${field('i_date',L('डिफॉल्ट तारीख (Date खाली हो तो)','Default date (if Date blank)'),todayStr(),'date')}
+  <div class="f"><label>${L('फाइल (.xlsx / .csv)','File (.xlsx / .csv)')}</label><input id="impFile" type="file" accept=".xlsx,.csv"></div>
+  <div id="impOut"></div>
+  <div class="actions"><button class="ghost" data-pur="cancel">${L('वापस','Back')}</button></div></div>`;
+}
+
+
+/* ================= ACTIONS ================= */
+function bind(r){
+  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>nav(b.dataset.nav));
+  if(r==='home')return;
+  if(r==='bill')bindBill();
+  if(r==='items')bindItems();
+  if(r==='purchase')bindPurchase();
+  if(r==='khata')bindKhata();
+  if(r==='vendors')bindVendors();
+  if(r==='reports')bindReports();
+  if(r==='backup')bindBackup();
+  if(r==='settings')bindSettings();
+}
+function rerender(){render();}
+
+/* ---------- bill ---------- */
+function bindBill(){
+  if(billFormOpen){
+    document.querySelectorAll('[data-gst]').forEach(b=>b.onclick=()=>{billGst=b.dataset.gst==='1';rerender();});
+    const itSel=$('bl_item');
+    if(itSel)itSel.onchange=()=>{const it=itemById(itSel.value);if(it){$('bl_name').value='';$('bl_rate').value=it.srate||'';$('bl_unit').value=it.unit;if($('bl_gst'))$('bl_gst').value=it.gst;$('bl_qty').focus();}};
+    $('[data-bline]')&&($('[data-bline]').onclick=()=>{try{
+      const it=itemById($('bl_item').value);
+      const name=norm($('bl_name').value)||(it?it.name:'');
+      if(!name)throw Error(L('माल चुनें या नाम लिखें।','Choose an item or type a name.'));
+      const qty=num($('bl_qty').value,L('मात्रा','Qty'),0.000001);
+      const rate=num($('bl_rate').value,L('रेट','Rate'));
+      const gst=billGst?num($('bl_gst')?$('bl_gst').value:0,'GST %'):0;
+      const unit=$('bl_unit').value;
+      billLines.push({itemId:it?it.id:null,name,qty,rate,gst,unit,hsn:it?it.hsn:''});
+      rerender();
+    }catch(e){toast(e.message,true);}});
+    document.querySelectorAll('[data-bline-del]').forEach(b=>b.onclick=()=>{billLines.splice(Number(b.dataset.blineDel),1);rerender();});
+    $('[data-bill="save"]').onclick=saveBill;
+    $('[data-bill="cancel"]').onclick=()=>{billFormOpen=false;editingBill=null;billLines=[];rerender();};
+    return;
+  }
+  $('[data-bill="new"]')&&($('[data-bill="new"]').onclick=()=>{billFormOpen=true;editingBill=null;billLines=[];billGst=true;rerender();});
+  const bq=$('bq');if(bq)bq.oninput=()=>{views._bq=bq.value;const v=views._bq;render();const el=$('bq');el.focus();el.setSelectionRange(v.length,v.length);};
+  document.querySelectorAll('[data-bill-print]').forEach(b=>b.onclick=()=>printBill(b.dataset.billPrint));
+  document.querySelectorAll('[data-bill-del]').forEach(b=>b.onclick=()=>{
+    if(!confirm(L('बिल हटाएं? स्टॉक वापस जुड़ेगा।','Delete bill? Stock will be added back.')))return;
+    const bl=db.bills.find(x=>x.id===b.dataset.billDel);
+    for(const l of bl.lines){const it=l.itemId?itemById(l.itemId):findItem(l.name);if(it)it.stock=p2(it.stock+l.qty);}
+    db.bills=db.bills.filter(x=>x.id!==bl.id);save();toast(L('बिल हटा दिया गया।','Bill deleted.'));rerender();});
+}
+function saveBill(){try{
+  const date=chkDate($('f_date').value);
+  const mode=$('f_mode').value;
+  const custRaw=norm($('f_cust').value);
+  if(mode==='Credit'&&!custRaw)throw Error(L('उधार के लिए ग्राहक का नाम लिखें।','Credit needs a customer name.'));
+  if(!billLines.length)throw Error(L('बिल में माल जोड़ें।','Add items to the bill.'));
+  const c=calcLines(billLines,billGst);
+  for(const l of c.lines){const it=l.itemId?itemById(l.itemId):findItem(l.name);if(it&&it.stock<l.qty)if(!confirm(esc(it.name)+': '+L('स्टॉक कम है (','low stock (')+qtyn(it.stock)+'). '+L('फिर भी सेव करें?','Save anyway?')))return;}
+  let b;
+  if(editingBill){b=editingBill;for(const l of b.lines){const it=l.itemId?itemById(l.itemId):findItem(l.name);if(it)it.stock=p2(it.stock+l.qty);}}
+  else{b={id:uid(),no:'SGB-'+String(db.settings.nextNo).padStart(4,'0'),created:new Date().toISOString()};db.settings.nextNo++;db.bills.push(b);}
+  Object.assign(b,{date,mode,customer:custRaw||L('नकद ग्राहक','Cash customer'),gst:billGst,lines:c.lines,subtotal:c.subtotal,tax:c.tax,total:c.total});
+  for(const l of c.lines){const it=ensureItem({name:l.name,hsn:l.hsn,gst:l.gst,unit:l.unit,srate:l.rate});l.itemId=it.id;it.stock=p2(it.stock-l.qty);if(!it.srate)it.srate=l.rate;}
+  if(custRaw)ensureCust(custRaw);
+  save();billFormOpen=false;editingBill=null;billLines=[];
+  toast(L('बिल सेव हो गया: ','Bill saved: ')+b.no);
+  if(confirm(L('बिल प्रिंट करें?','Print the bill?')))printBill(b.id);
+  rerender();
+}catch(e){toast(e.message,true);}}
+
+/* ---------- print ---------- */
+function printBill(id){
+  const b=db.bills.find(x=>x.id===id);if(!b)return;
+  const s=db.settings;
+  const row=(l,v,cls)=>`<div class="pr ${cls||''}"><span>${l}</span><b>${v}</b></div>`;
+  const cgst=p2(b.tax/2),sgst=p2(b.tax-cgst);
+  const html=`<div class="receipt">
+  <div class="rc"><b class="brand">${esc(s.shopName)}</b><div>${esc(s.address)}</div>
+  ${b.gst?`<div>GSTIN: ${s.gstin?esc(s.gstin):L('नहीं भरा गया','not entered')}</div>`:''}
+  <div class="tag">${b.gst?'TAX INVOICE':L('साधारण बिल · GST बिल नहीं','ESTIMATE · NOT A GST INVOICE')}</div></div><hr>
+  ${row(L('बिल','Bill'),esc(b.no))}${row(L('तारीख','Date'),fmtDate(b.date))}${row(L('भुगतान','Payment'),payLabel(b.mode))}${row(L('ग्राहक','Customer'),esc(b.customer))}<hr>
+  ${b.lines.map((l,n)=>`<div class="ri"><b>${n+1}. ${esc(l.name)}</b>${row(qtyn(l.qty)+' '+esc(l.unit)+' × '+money(l.rate),money(l.total))}${b.gst?`<div class="small">${l.hsn?'HSN '+esc(l.hsn)+' · ':''}GST ${l.gst}% = ${money(l.tax)}</div>`:''}</div>`).join('')}<hr>
+  ${row(L('उप-योग','Subtotal'),money(b.subtotal))}
+  ${b.gst?row('CGST',money(cgst))+row('SGST',money(sgst)):''}
+  ${row(L('कुल','TOTAL'),money(b.total),'tot')}<hr>
+  <div class="rc small">${L('धन्यवाद! फिर पधारें।','Thank you! Visit again.')}</div></div>`;
+  $('printArea').innerHTML=html;
+  let st=$('printStyle');if(!st){st=document.createElement('style');st.id='printStyle';document.head.append(st);}
+  const pa=$('printArea');pa.classList.remove('hidden');
+  pa.style.cssText='display:block;position:absolute;left:-10000px;top:0;width:58mm';
+  const h=Math.ceil(pa.firstElementChild.getBoundingClientRect().height*25.4/96)+10;
+  pa.style.cssText='';pa.classList.add('hidden');
+  st.textContent='@media print{@page{size:58mm '+Math.max(80,h)+'mm;margin:0}body>*:not(#printArea){display:none!important}#printArea{display:block!important;width:58mm;margin:0;padding:2mm;font-size:11px}}';
+  window.print();
+}
+
+/* ---------- items ---------- */
+function bindItems(){
+  const iq=$('iq');if(iq)iq.oninput=()=>{views._iq=iq.value;const v=views._iq;render();const el=$('iq');el.focus();el.setSelectionRange(v.length,v.length);};
+  $('[data-item="new"]')&&($('[data-item="new"]').onclick=()=>itemForm(null));
+  document.querySelectorAll('[data-item-edit]').forEach(b=>b.onclick=()=>itemForm(b.dataset.itemEdit));
+}
+function itemForm(id){
+  const it=id?itemById(id):{name:'',hsn:'',gst:5,unit:'Pc',prate:0,srate:0,stock:0,low:5};
+  const w=$('view');
+  w.innerHTML=`<div class="panel"><h3>${id?L('माल बदलें','Edit item'):L('नया माल','New item')}</h3>
+  ${field('i_name',L('माल का नाम','Item name'),it.name)}
+  <div class="grid2f">${field('i_hsn','HSN',it.hsn)}${selHtml('i_unit',L('इकाई','Unit'),UNITS.map(u=>[u,u]),it.unit)}</div>
+  <div class="grid3f">${field('i_gst','GST %',it.gst,'number','step="any" min="0"')}${field('i_prate',L('खरीद रेट','Purchase rate'),it.prate,'number','step="any" min="0"')}${field('i_srate',L('बिक्री रेट','Selling rate'),it.srate,'number','step="any" min="0"')}</div>
+  <div class="grid2f">${field('i_stock',L('मौजूदा स्टॉक','Current stock'),it.stock,'number','step="any"')}${field('i_low',L('कम स्टॉक सीमा','Low stock alert at'),it.low,'number','step="any" min="0"')}</div>
+  <div class="actions"><button class="primary" id="i_save">${L('सेव करें','Save')}</button><button class="ghost" id="i_cancel">${L('वापस','Back')}</button>
+  ${id?`<button class="ghost" id="i_del" style="color:#b3261e">${L('माल हटाएं','Delete item')}</button>`:''}</div></div>`;
+  $('i_cancel').onclick=()=>render();
+  $('i_save').onclick=()=>{try{
+    const name=norm($('i_name').value);if(!name)throw Error(L('माल का नाम लिखें।','Enter the item name.'));
+    const dup=findItem(name);if(dup&&dup.id!==id)throw Error(L('यह नाम पहले से है।','That name already exists.'));
+    const o={name,hsn:norm($('i_hsn').value),gst:num($('i_gst').value,'GST %'),unit:$('i_unit').value,prate:num($('i_prate').value,L('खरीद रेट','Purchase rate')),srate:num($('i_srate').value,L('बिक्री रेट','Selling rate')),stock:num($('i_stock').value,L('स्टॉक','Stock'),-1e9),low:num($('i_low').value,L('सीमा','Alert'))};
+    if(id)Object.assign(itemById(id),o);else db.items.push({id:uid(),...o});
+    save();toast(L('सेव हो गया।','Saved.'));render();
+  }catch(e){toast(e.message,true);}};
+  const del=$('i_del');if(del)del.onclick=()=>{if(!confirm(L('यह माल हटाएं? बिलों में नाम बना रहेगा।','Delete this item? Bills keep the name.')))return;db.items=db.items.filter(x=>x.id!==id);save();render();};
+}
+
+/* ---------- purchase ---------- */
+function bindPurchase(){
+  if(purFormOpen){
+    const itSel=$('pl_item');
+    if(itSel)itSel.onchange=()=>{const it=itemById(itSel.value);if(it){$('pl_name').value='';$('pl_rate').value=it.prate||'';$('pl_unit').value=it.unit;$('pl_gst').value=it.gst;$('pl_hsn').value=it.hsn||'';$('pl_srate').value=it.srate||'';}};
+    $('[data-pline]').onclick=()=>{try{
+      const it=itemById($('pl_item').value);
+      const name=norm($('pl_name').value)||(it?it.name:'');
+      if(!name)throw Error(L('माल चुनें या नाम लिखें।','Choose an item or type a name.'));
+      purLines.push({itemId:it?it.id:null,name,qty:num($('pl_qty').value,L('मात्रा','Qty'),0.000001),rate:num($('pl_rate').value,L('खरीद रेट','Purchase rate')),unit:$('pl_unit').value,gst:num($('pl_gst').value,'GST %'),hsn:norm($('pl_hsn').value),srate:$('pl_srate').value?num($('pl_srate').value,L('बिक्री रेट','Selling rate')):0});
+      rerender();
+    }catch(e){toast(e.message,true);}};
+    document.querySelectorAll('[data-pline-del]').forEach(b=>b.onclick=()=>{purLines.splice(Number(b.dataset.plineDel),1);rerender();});
+    $('[data-pur="save"]').onclick=savePurchase;
+    $('[data-pur="cancel"]').onclick=()=>{purFormOpen=false;purLines=[];rerender();};
+    return;
+  }
+  if(importOpen){bindImport();$('[data-pur="cancel"]')&&($('[data-pur="cancel"]').onclick=()=>{importOpen=false;importData=null;rerender();});return;}
+  $('[data-pur="new"]')&&($('[data-pur="new"]').onclick=()=>{purFormOpen=true;purLines=[];rerender();});
+  $('[data-pur="import"]')&&($('[data-pur="import"]').onclick=()=>{importOpen=true;rerender();});
+  document.querySelectorAll('[data-pur-del]').forEach(b=>b.onclick=()=>{
+    if(!confirm(L('खरीद हटाएं? स्टॉक घट जाएगा।','Delete purchase? Stock will be reduced.')))return;
+    const p=db.purchases.find(x=>x.id===b.dataset.purDel);
+    for(const l of p.lines){const it=l.itemId?itemById(l.itemId):findItem(l.name);if(it)it.stock=p2(it.stock-l.qty);}
+    db.purchases=db.purchases.filter(x=>x.id!==p.id);save();toast(L('खरीद हटा दी गई।','Purchase deleted.'));rerender();});
+}
+function savePurchase(){try{
+  const date=chkDate($('p_date').value);
+  const mode=$('p_mode').value;
+  const vendor=norm($('p_vendor').value);
+  if(!vendor)throw Error(L('सप्लायर का नाम लिखें।','Enter the supplier name.'));
+  if(!purLines.length)throw Error(L('खरीद में माल जोड़ें।','Add items to the purchase.'));
+  const total=p2(purLines.reduce((s,l)=>s+l.qty*l.rate,0));
+  const p={id:uid(),date,mode,vendor,lines:clone(purLines),total};
+  for(const l of p.lines){
+    const sr=l.srate||p2(l.rate*1.08);
+    const it=ensureItem({name:l.name,hsn:l.hsn,gst:l.gst,unit:l.unit,prate:l.rate,srate:sr});
+    l.itemId=it.id;it.stock=p2(it.stock+l.qty);it.prate=l.rate;if(!it.srate)it.srate=sr;
+  }
+  db.purchases.push(p);ensureVend(vendor);
+  save();purFormOpen=false;purLines=[];
+  toast(L('खरीद सेव हो गई, स्टॉक जुड़ गया।','Purchase saved, stock updated.'));rerender();
+}catch(e){toast(e.message,true);}}
+
+
+/* ---------- khata ---------- */
+function bindKhata(){
+  $('[data-khata="pay"]')&&($('[data-khata="pay"]').onclick=()=>{
+    const w=$('view');
+    w.innerHTML=`<div class="panel"><h3>${L('उधार जमा करें','Receive payment')}</h3>
+    <div class="grid2f">${field('k_date',L('तारीख','Date'),todayStr(),'date')}${field('k_amt',L('रकम','Amount'),'','number','step="any" min="0"')}</div>
+    ${field('k_cust',L('ग्राहक','Customer'),'','text','list="custList"')}<datalist id="custList">${custNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    ${field('k_note',L('नोट (जरूरी नहीं)','Note (optional)'),'')}
+    <div class="actions"><button class="primary" id="k_save">${L('जमा सेव करें','Save payment')}</button><button class="ghost" id="k_cancel">${L('वापस','Back')}</button></div></div>`;
+    $('k_cancel').onclick=()=>render();
+    $('k_save').onclick=()=>{try{
+      const name=norm($('k_cust').value);if(!name)throw Error(L('ग्राहक का नाम लिखें।','Enter the customer name.'));
+      db.custPay.push({id:uid(),date:chkDate($('k_date').value),name,amount:num($('k_amt').value,L('रकम','Amount'),0.01),note:norm($('k_note').value)});
+      ensureCust(name);save();toast(L('जमा सेव हो गया।','Payment saved.'));render();
+    }catch(e){toast(e.message,true);}};
+  });
+  document.querySelectorAll('[data-khata-view]').forEach(b=>b.onclick=()=>{
+    const name=b.dataset.khataView,k=low(name);
+    const bills=db.bills.filter(x=>x.mode==='Credit'&&low(x.customer)===k);
+    const pays=db.custPay.filter(x=>low(x.name)===k);
+    const rows=[...bills.map(x=>({d:x.date,t:L('बिल ','Bill ')+x.no,a:x.total,plus:true})),...pays.map(x=>({d:x.date,t:L('जमा','Received')+(x.note?' · '+x.note:''),a:x.amount,plus:false}))].sort((x,y)=>x.d<y.d?-1:1);
+    $('view').innerHTML=`<div class="panel"><h3>${esc(name)}</h3>${rows.length?rows.map(r=>`<div class="rowline"><span>${r.t}<br><small>${fmtDate(r.d)}</small></span><b class="${r.plus?'red':'green'}">${r.plus?'+':'−'} ${money(r.a)}</b></div>`).join(''):emptyBox(L('कोई एंट्री नहीं।','No entries.'))}
+    <div class="actions"><button class="secondary" id="kv_csv">${L('CSV डाउनलोड','Download CSV')}</button><button class="ghost" id="kv_back">${L('वापस','Back')}</button></div></div>`;
+    $('kv_back').onclick=()=>render();
+    $('kv_csv').onclick=()=>downloadCSV('khata-'+name+'.csv',[['Date','Entry','Debit','Credit'],...rows.map(r=>[r.d,r.t,r.plus?r.a:'',r.plus?'':r.a])]);
+  });
+}
+
+/* ---------- vendors ---------- */
+function bindVendors(){
+  $('[data-vend="pay"]')&&($('[data-vend="pay"]').onclick=()=>{
+    const w=$('view');
+    w.innerHTML=`<div class="panel"><h3>${L('सप्लायर को भुगतान','Pay supplier')}</h3>
+    <div class="grid2f">${field('v_date',L('तारीख','Date'),todayStr(),'date')}${field('v_amt',L('रकम','Amount'),'','number','step="any" min="0"')}</div>
+    ${field('v_vend',L('सप्लायर','Supplier'),'','text','list="vendList"')}<datalist id="vendList">${vendNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    ${field('v_note',L('नोट (जरूरी नहीं)','Note (optional)'),'')}
+    <div class="actions"><button class="primary" id="v_save">${L('भुगतान सेव करें','Save payment')}</button><button class="ghost" id="v_cancel">${L('वापस','Back')}</button></div></div>`;
+    $('v_cancel').onclick=()=>render();
+    $('v_save').onclick=()=>{try{
+      const name=norm($('v_vend').value);if(!name)throw Error(L('सप्लायर का नाम लिखें।','Enter the supplier name.'));
+      db.vendPay.push({id:uid(),date:chkDate($('v_date').value),name,amount:num($('v_amt').value,L('रकम','Amount'),0.01),note:norm($('v_note').value)});
+      ensureVend(name);save();toast(L('भुगतान सेव हो गया।','Payment saved.'));render();
+    }catch(e){toast(e.message,true);}};
+  });
+  document.querySelectorAll('[data-vend-view]').forEach(b=>b.onclick=()=>{
+    const name=b.dataset.vendView,k=low(name);
+    const purs=db.purchases.filter(x=>low(x.vendor)===k);
+    const pays=db.vendPay.filter(x=>low(x.name)===k);
+    const rows=[...purs.map(x=>({d:x.date,t:L('खरीद','Purchase')+' ('+x.lines.length+')',a:x.total,plus:true})),...pays.map(x=>({d:x.date,t:L('भुगतान','Paid')+(x.note?' · '+x.note:''),a:x.amount,plus:false}))].sort((x,y)=>x.d<y.d?-1:1);
+    $('view').innerHTML=`<div class="panel"><h3>${esc(name)}</h3>${rows.length?rows.map(r=>`<div class="rowline"><span>${r.t}<br><small>${fmtDate(r.d)}</small></span><b class="${r.plus?'red':'green'}">${r.plus?'+':'−'} ${money(r.a)}</b></div>`).join(''):emptyBox(L('कोई एंट्री नहीं।','No entries.'))}
+    <div class="actions"><button class="ghost" id="vv_back">${L('वापस','Back')}</button></div></div>`;
+    $('vv_back').onclick=()=>render();
+  });
+}
+
+/* ---------- reports ---------- */
+function bindReports(){
+  document.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>{try{
+    const from=chkDate($('rFrom').value),to=chkDate($('rTo').value);
+    if(from>to)throw Error(L('"से" तारीख "तक" से पहले रखें।','From must be before To.'));
+    const kind=b.dataset.rep,out=$('repOut');
+    if(kind==='sales'){
+      const bills=db.bills.filter(x=>x.date>=from&&x.date<=to).sort((x,y)=>x.date<y.date?-1:1);
+      const tot=p2(bills.reduce((s,x)=>s+x.total,0)),gstTot=p2(bills.filter(x=>x.gst).reduce((s,x)=>s+x.total,0));
+      out.innerHTML=`<div class="panel"><h3>${L('बिक्री','Sales')} ${fmtDate(from)} – ${fmtDate(to)}</h3>
+      <div class="metrics"><div class="metric good"><span>${L('कुल बिक्री','Total sales')}</span><b>${money(tot)}</b></div><div class="metric"><span>${L('GST बिलों की बिक्री','Sales on GST bills')}</span><b>${money(gstTot)}</b></div><div class="metric"><span>${L('बिल संख्या','Bills')}</span><b>${bills.length}</b></div></div>
+      ${bills.map(x=>`<div class="rowline"><span>${esc(x.no)} · ${esc(x.customer)}<br><small>${fmtDate(x.date)} · ${x.gst?'GST':L('बिना GST','No GST')}</small></span><b>${money(x.total)}</b></div>`).join('')||emptyBox(L('इस समय कोई बिल नहीं।','No bills in this period.'))}
+      <div class="actions"><button class="secondary" id="rep_csv">${L('CSV डाउनलोड','Download CSV')}</button></div></div>`;
+      $('rep_csv').onclick=()=>downloadCSV('sales-'+from+'-'+to+'.csv',[['Bill No','Date','Customer','GST','Payment','Subtotal','Tax','Total'],...bills.map(x=>[x.no,x.date,x.customer,x.gst?'GST':'NON-GST',x.mode,x.subtotal,x.tax,x.total])]);
+    }else if(kind==='gst'){
+      const bills=db.bills.filter(x=>x.date>=from&&x.date<=to&&x.gst);
+      const byRate={};let sub=0,tax=0;
+      for(const x of bills)for(const l of x.lines){byRate[l.gst]=byRate[l.gst]||{base:0,tax:0};byRate[l.gst].base=p2(byRate[l.gst].base+l.amount);byRate[l.gst].tax=p2(byRate[l.gst].tax+l.tax);sub=p2(sub+l.amount);tax=p2(tax+l.tax);}
+      out.innerHTML=`<div class="panel"><h3>GST ${L('सारांश','summary')} ${fmtDate(from)} – ${fmtDate(to)}</h3>
+      <div class="callout">${L('सिर्फ GST बिलों का हिसाब। बिना GST वाले बिल इसमें नहीं आते। CA से मिलवाकर ही फाइलिंग करें।','GST bills only; non-GST bills are excluded. Verify with your CA before filing.')}</div>
+      ${Object.keys(byRate).sort((a,b)=>a-b).map(r=>`<div class="rowline"><span>GST ${r}%</span><span>${L('कर योग्य','Taxable')} ${money(byRate[r].base)} · CGST ${money(p2(byRate[r].tax/2))} · SGST ${money(p2(byRate[r].tax-p2(byRate[r].tax/2)))}</span></div>`).join('')||emptyBox(L('इस समय कोई GST बिल नहीं।','No GST bills in this period.'))}
+      <div class="totbox"><div class="rowline"><span>${L('कुल कर योग्य','Total taxable')}</span><b>${money(sub)}</b></div><div class="rowline"><span>CGST</span><b>${money(p2(tax/2))}</b></div><div class="rowline"><span>SGST</span><b>${money(p2(tax-p2(tax/2)))}</b></div><div class="rowline big-t"><span>${L('कुल GST','Total GST')}</span><b>${money(tax)}</b></div></div>
+      <div class="actions"><button class="secondary" id="rep_csv">${L('CSV डाउनलोड','Download CSV')}</button></div></div>`;
+      $('rep_csv').onclick=()=>downloadCSV('gst-'+from+'-'+to+'.csv',[['GST %','Taxable','CGST','SGST'],...Object.keys(byRate).map(r=>[r,byRate[r].base,p2(byRate[r].tax/2),p2(byRate[r].tax-p2(byRate[r].tax/2))])]);
+    }else if(kind==='purchase'){
+      const purs=db.purchases.filter(x=>x.date>=from&&x.date<=to).sort((x,y)=>x.date<y.date?-1:1);
+      const tot=p2(purs.reduce((s,x)=>s+x.total,0));
+      out.innerHTML=`<div class="panel"><h3>${L('खरीद','Purchases')} ${fmtDate(from)} – ${fmtDate(to)}</h3>
+      <div class="metrics"><div class="metric"><span>${L('कुल खरीद','Total purchases')}</span><b>${money(tot)}</b></div><div class="metric"><span>${L('एंट्री','Entries')}</span><b>${purs.length}</b></div></div>
+      ${purs.map(x=>`<div class="rowline"><span>${esc(x.vendor)}<br><small>${fmtDate(x.date)} · ${x.lines.length} ${L('आइटम','items')}</small></span><b>${money(x.total)}</b></div>`).join('')||emptyBox(L('इस समय कोई खरीद नहीं।','No purchases in this period.'))}
+      <div class="actions"><button class="secondary" id="rep_csv">${L('CSV डाउनलोड','Download CSV')}</button></div></div>`;
+      $('rep_csv').onclick=()=>downloadCSV('purchase-'+from+'-'+to+'.csv',[['Date','Supplier','Items','Payment','Total'],...purs.map(x=>[x.date,x.vendor,x.lines.length,x.mode,x.total])]);
+    }else if(kind==='stock'){
+      downloadCSV('stock-'+todayStr()+'.csv',[['Item Name','HSN','GST %','Unit','Stock','Purchase Rate','Selling Rate'],...db.items.map(i=>[i.name,i.hsn,i.gst,i.unit,i.stock,i.prate,i.srate])]);
+      toast(L('स्टॉक CSV डाउनलोड हो गई।','Stock CSV downloaded.'));
+    }
+  }catch(e){toast(e.message,true);}});
+}
+function downloadCSV(name,rows){
+  const csv='﻿'+rows.map(r=>r.map(c=>{c=String(c??'');return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+/* ---------- backup ---------- */
+function bindBackup(){
+  $('[data-back="down"]').onclick=()=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,1)],{type:'application/json'}));
+    a.download='sanwaria-hisab-backup-'+todayStr()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    toast(L('बैकअप डाउनलोड हो गया।','Backup downloaded.'));
+  };
+  $('restoreFile').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{
+      const d=JSON.parse(await f.text());
+      if(!d||!Array.isArray(d.items)||!Array.isArray(d.bills))throw Error(L('बैकअप फाइल सही नहीं है।','Not a valid backup file.'));
+      if(!confirm(L('इस डिवाइस का मौजूदा हिसाब बैकअप से बदल जाएगा। आगे बढ़ें?','Current records on this device will be replaced by the backup. Continue?')))return;
+      db=Object.assign(blank(),d);db.settings=Object.assign(blank().settings,d.settings||{});db.meta=Object.assign({hashes:[]},d.meta||{});
+      save();toast(L('बैकअप वापस आ गया।','Backup restored.'));route='home';render();
+    }catch(err){toast(err.message,true);}
+  };
+}
+
+/* ---------- settings ---------- */
+function bindSettings(){
+  $('[data-set="save"]').onclick=()=>{try{
+    db.settings.shopName=norm($('sName').value)||db.settings.shopName;
+    db.settings.address=norm($('sAddr').value);
+    const g=norm($('sGstin').value).toUpperCase();
+    if(g&&!/^\d{2}[A-Z0-9]{13}$/.test(g))throw Error(L('GSTIN के 15 अक्षर सही भरें।','GSTIN must be 15 characters.'));
+    db.settings.gstin=g;
+    db.settings.stateCode=norm($('sState').value);
+    db.settings.nextNo=Math.max(1,Math.floor(num($('sNext').value,L('बिल नंबर','Bill number'),1)));
+    save();toast(L('सेटिंग सेव हो गई।','Settings saved.'));render();
+  }catch(e){toast(e.message,true);}};
+}
+
+/* ---------- import ---------- */
+function bindImport(){
+  $('[data-imp="template"]').onclick=()=>{
+    const rows=[['Item Name','HSN','GST %','Qty','Rate','Selling Price','Unit','Date','Supplier Name'],['Maggi 560g Case','19023010',5,2,1258.19,'','Case',todayStr(),'Gayatri Enterprises']];
+    const ws=XLSX.utils.aoa_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Purchase');
+    XLSX.writeFile(wb,'sanwaria-purchase-template.xlsx');
+    toast(L('Template डाउनलोड हो गया।','Template downloaded.'));
+  };
+  $('impFile').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{
+      if(f.size>5*1024*1024)throw Error(L('फाइल 5 MB से छोटी रखें।','Keep the file under 5 MB.'));
+      const buf=await f.arrayBuffer();
+      const wb=XLSX.read(buf,{type:'array',cellDates:true});
+      const sheet=wb.SheetNames[0];
+      const all=XLSX.utils.sheet_to_json(wb.Sheets[sheet],{header:1,defval:'',raw:true});
+      if(!all.length)throw Error(L('फाइल खाली है।','The file is empty.'));
+      const headers=all[0].map(String);
+      const rows=all.slice(1).filter(r=>r.some(v=>v!==''&&v!==null)).map(r=>Object.fromEntries(headers.map((h,n)=>[h,r[n]instanceof Date?r[n].toISOString().slice(0,10):(r[n]??'')])) );
+      if(!rows.length||rows.length>5000)throw Error(L('1 से 5000 पंक्तियां रखें।','Keep 1 to 5000 rows.'));
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new Uint8Array(buf)))).map(n=>n.toString(16).padStart(2,'0')).join('');
+      if(db.meta.hashes.includes(hash))throw Error(L('यह फाइल पहले जुड़ चुकी है। दोबारा स्टॉक नहीं जोड़ा गया।','This file was already imported. Stock was not added again.'));
+      const aliases={name:['item name','name','item'],hsn:['hsn'],gst:['gst %','gst%','gst'],qty:['qty','quantity'],rate:['rate','price','purchase rate'],srate:['selling price','selling rate','sale price','mrp'],unit:['unit'],date:['date'],supplier:['supplier name','supplier']};
+      const mapping={};
+      for(const k in aliases){mapping[k]=headers.find(h=>aliases[k].includes(h.toLowerCase().trim()))||'';}
+      const miss=['name','qty','rate'].filter(k=>!mapping[k]);
+      if(miss.length)throw Error(L('जरूरी column नहीं मिला: ','Required column missing: ')+miss.join(', ')+L('. Template इस्तेमाल करें।','. Please use the template.'));
+      importData={rows,mapping,hash,name:f.name};
+      const errs=[];let total=0;
+      rows.forEach((r,n)=>{
+        try{
+          const name=norm(r[mapping.name]);if(!name)throw Error(L('नाम खाली','blank name'));
+          const qty=num(r[mapping.qty],L('मात्रा','Qty'),0.000001);
+          const rate=num(r[mapping.rate],L('रेट','Rate'));
+          if(mapping.date&&r[mapping.date])chkDate(String(r[mapping.date]).slice(0,10));
+          total=p2(total+qty*rate);
+        }catch(err){errs.push((n+2)+': '+err.message);}
+      });
+      $('impOut').innerHTML=`<div class="callout ${errs.length?'bad':''}"><b>${rows.length} ${L('पंक्तियां मिलीं','rows found')}</b> · ${L('कुल खरीद','total')} ${money(total)}<br>${errs.length?errs.slice(0,8).join('<br>')+(errs.length>8?'<br>…':''):L('सभी पंक्तियां सही हैं।','All rows look good.')}</div>
+      ${errs.length?'':`<div class="actions"><button class="primary" id="imp_go">${L('सब जोड़ें और स्टॉक बढ़ाएं','Import all and add stock')}</button></div>`}`;
+      if(!errs.length)$('imp_go').onclick=doImport;
+    }catch(err){toast(err.message,true);}
+  };
+}
+function doImport(){try{
+  const{rows,mapping,hash}=importData;
+  const defDate=chkDate($('i_date').value);
+  const groups={};
+  for(const r of rows){
+    const name=norm(r[mapping.name]);
+    const qty=num(r[mapping.qty],L('मात्रा','Qty'),0.000001);
+    const rate=num(r[mapping.rate],L('रेट','Rate'));
+    const gst=mapping.gst&&r[mapping.gst]!==''?num(r[mapping.gst],'GST %'):0;
+    const unit=mapping.unit&&norm(r[mapping.unit])?norm(r[mapping.unit]):'Pc';
+    const hsn=mapping.hsn?norm(r[mapping.hsn]):'';
+    let srate=mapping.srate&&r[mapping.srate]!==''?num(r[mapping.srate],L('बिक्री रेट','Selling rate')):0;
+    if(!srate)srate=p2(rate*1.08);
+    const date=mapping.date&&r[mapping.date]?chkDate(String(r[mapping.date]).slice(0,10)):defDate;
+    const supplier=mapping.supplier&&norm(r[mapping.supplier])?norm(r[mapping.supplier]):L('आयात','Import');
+    const it=ensureItem({name,hsn,gst,unit,prate:rate,srate});
+    it.stock=p2(it.stock+qty);it.prate=rate;if(!it.srate)it.srate=srate;
+    const key=date+'|'+low(supplier);
+    groups[key]=groups[key]||{id:uid(),date,mode:'Cash',vendor:supplier,lines:[],total:0};
+    groups[key].lines.push({itemId:it.id,name,qty,rate,unit,gst,hsn,srate});
+    groups[key].total=p2(groups[key].total+qty*rate);
+    ensureVend(supplier);
+  }
+  db.purchases.push(...Object.values(groups));
+  db.meta.hashes.push(hash);
+  save();importData=null;importOpen=false;
+  toast(L('खरीद जुड़ गई, स्टॉक बढ़ गया।','Purchases imported, stock updated.'));rerender();
+}catch(e){toast(e.message,true);}}
+
+/* ---------- boot ---------- */
+let billFormOpen=false,purFormOpen=false,importOpen=false;
+document.addEventListener('DOMContentLoaded',()=>{
+  load();
+  $('backBtn').onclick=()=>{
+    if(billFormOpen){billFormOpen=false;editingBill=null;billLines=[];render();return;}
+    if(purFormOpen){purFormOpen=false;purLines=[];render();return;}
+    if(importOpen){importOpen=false;importData=null;render();return;}
+    nav('home');
+  };
+  $('langBtn').onclick=toggleLang;
+  render();
+});
+</script>
+</body></html>

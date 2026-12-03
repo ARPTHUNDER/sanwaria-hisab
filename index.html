@@ -52,6 +52,8 @@ button.small{padding:4px 10px;font-size:12.5px}
 #toast.bad{background:var(--red)}
 .hidden{display:none}
 #printArea{display:none}
+input,select{max-width:100%;min-width:0}.metrics>*{min-width:0}
+.lrow{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .receipt{font-size:11px;color:#000;background:#fff}
 .receipt .rc{text-align:center}
 .receipt .brand{font-size:14px}
@@ -195,6 +197,7 @@ home(){
     ${btn('khata','📒',L('उधार खाता','Credit ledger'))}
     ${btn('vendors','🚚',L('सप्लायर','Suppliers'))}
     ${btn('reports','📊',L('रिपोर्ट','Reports'))}
+    ${btn('daily','📅',L('डेली लेजर','Daily Ledger'))}
     ${btn('backup','💾',L('बैकअप','Backup'))}
     ${btn('settings','⚙️',L('दुकान सेटिंग','Shop settings'))}
   </div>
@@ -251,6 +254,31 @@ reports(){
   <button class="secondary" data-rep="purchase">${L('खरीद रिपोर्ट','Purchase report')}</button>
   <button class="ghost" data-rep="stock">${L('स्टॉक सूची (CSV)','Stock list (CSV)')}</button>
   </div></div><div id="repOut"></div>`;
+},
+daily(){
+  const dl=dlGet(dlDay),op=dlOpening(dlDay),t=dlTotals(dlDay);
+  const typ=[['recv',L('पेमेंट मिला','Payment Received'),'good'],['paid',L('पेमेंट दिया','Payment Done'),'warn'],['ctaken',L('उधार माल लिया','Credit Taken'),''],['cgiven',L('उधार दिया','Credit Given'),'']];
+  const rows=dl.entries.map(e=>`<div class="lrow"><span><b>${esc(e.name)}</b><br><small>${esc(typ.find(x=>x[0]===e.type)[1])}</small></span><span style="text-align:right"><b>${money(e.amt)}</b><br><button class="ghost small" data-dl-del="${e.id}">${L('हटाएं','Delete')}</button></span></div>`).join('')||emptyBox(L('आज कोई एंट्री नहीं।','No entries for this day.'));
+  return `<div class="panel"><div class="f"><label for="dl_day">${L('तारीख','Date')}</label><input id="dl_day" type="date" value="${dlDay}"></div>
+  <div class="f"><label for="dl_open">${L('शुरुआती बैलेंस (Opening)','Opening balance')} ${dl.opening==null?'<small>('+L('कल के क्लोज़िंग से अपने आप','auto from previous day')+')</small>':''}</label><input id="dl_open" type="number" inputmode="decimal" step="0.01" value="${op}"></div>
+  <div class="actions"><button class="ghost" id="dl_saveopen">${L('Opening सेव','Save opening')}</button>${dl.opening!=null?`<button class="ghost" id="dl_autoopen">${L('Auto करें','Reset to auto')}</button>`:''}</div></div>
+  <div class="panel"><h3>${L('नई एंट्री','New entry')}</h3>
+  ${selHtml('dl_type',L('प्रकार','Type'),typ.map(x=>[x[0],x[1]]),'recv')}
+  ${field('dl_name',L('नाम','Name'),'','text','autocomplete="off"')}
+  ${field('dl_amt',L('रकम','Amount'),'','number','inputmode="decimal" step="0.01" min="0"')}
+  <div class="actions"><button class="primary" id="dl_add">${L('जोड़ें','Add')}</button></div></div>
+  <div class="metrics">
+    <div class="metric"><span>${L('Opening','Opening')}</span><b>${money(op)}</b></div>
+    <div class="metric good"><span>${L('Closing','Closing')}</span><b>${money(t.closing)}</b></div>
+    <div class="metric"><span>${L('पेमेंट मिला','Payment Received')}</span><b>${money(t.recv)}</b></div>
+    <div class="metric warn"><span>${L('पेमेंट दिया','Payment Done')}</span><b>${money(t.paid)}</b></div>
+    <div class="metric"><span>${L('उधार माल लिया','Credit Taken')}</span><b>${money(t.ctaken)}</b></div>
+    <div class="metric"><span>${L('उधार दिया','Credit Given')}</span><b>${money(t.cgiven)}</b></div></div>
+  <p class="note">${L('Closing = Opening + पेमेंट मिला − पेमेंट दिया। उधार वाली एंट्री अलग गिनी जाती हैं, नकद बैलेंस में नहीं जुड़तीं।','Closing = Opening + Payment Received - Payment Done. Credit entries are counted separately and do not change the cash balance.')}</p>
+  <div class="panel">${rows}</div>
+  <div class="actions"><button class="ghost" id="dl_print">${L('इस दिन का प्रिंट','Print this day')}</button><button class="ghost" id="dl_export">${L('Daily Ledger बैकअप','Daily Ledger backup')}</button></div>
+  <div class="f"><label>${L('Daily Ledger बैकअप से वापस लाएं','Restore Daily Ledger backup')}</label><input id="dl_restore" type="file" accept=".json"></div>
+  <p class="note">${L('यह डेटा पुराने हिसाब से बिल्कुल अलग सेव होता है।','This data is stored completely apart from the main records.')}</p>`;
 },
 backup(){
   return `<div class="panel"><h3>${L('बैकअप','Backup')}</h3>
@@ -349,6 +377,7 @@ function bind(r){
   if(r==='khata')bindKhata();
   if(r==='vendors')bindVendors();
   if(r==='reports')bindReports();
+  if(r==='daily')bindDaily();
   if(r==='backup')bindBackup();
   if(r==='settings')bindSettings();
 }
@@ -406,8 +435,59 @@ function saveBill(){try{
 }catch(e){toast(e.message,true);}}
 
 /* ---------- print ---------- */
+/* ---------- thermal (ESC/POS) printing ---------- */
+const PW=32; /* 58mm = 32 chars */
+let btChar=null,btDev=null;
+function ascii(t){return String(t).replace(/\u20B9/g,'Rs ').replace(/[^\x20-\x7E]/g,'?');}
+function escposBytes(lines){
+  const out=[0x1B,0x40];const add=t=>{for(const c of ascii(t))out.push(c.charCodeAt(0));};
+  for(const l of lines){
+    if(l[0]==='-'){add('-'.repeat(PW)+'\n');continue;}
+    if(l[0]==='C'){out.push(0x1B,0x61,1);add(l[1].slice(0,PW)+'\n');out.push(0x1B,0x61,0);continue;}
+    if(l[0]==='L'){const t=ascii(l[1]);for(let i=0;i<Math.max(t.length,1);i+=PW)add(t.slice(i,i+PW)+'\n');continue;}
+    if(l[0]==='LR'){const a=ascii(l[1]),b=ascii(l[2]);const sp=Math.max(1,PW-a.length-b.length);add((a.slice(0,PW-b.length-1)+' '.repeat(sp)+b)+'\n');}
+  }
+  out.push(0x0A,0x0A,0x0A,0x1D,0x56,0x00);return new Uint8Array(out);
+}
+async function btConnect(){
+  if(!navigator.bluetooth)throw Error(L('यह ब्राउज़र Bluetooth प्रिंट नहीं देता। Android Chrome खोलें।','This browser has no Bluetooth printing. Use Android Chrome.'));
+  if(btChar&&btDev&&btDev.gatt.connected)return btChar;
+  const svcs=['000018f0-0000-1000-8000-00805f9b34fb',0xFFE0,'49535343-fe7d-4ae5-8fa9-9fafd205e455','e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
+  btDev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:svcs});
+  const srv=await btDev.gatt.connect();
+  for(const sv of await srv.getPrimaryServices()){for(const ch of await sv.getCharacteristics()){if(ch.properties.write||ch.properties.writeWithoutResponse){btChar=ch;return ch;}}}
+  throw Error(L('प्रिंटर में लिखने वाला चैनल नहीं मिला।','No writable printer channel found.'));
+}
+async function btWrite(bytes){const ch=await btConnect();for(let i=0;i<bytes.length;i+=100){const p=bytes.slice(i,i+100);if(ch.properties.writeWithoutResponse)await ch.writeValueWithoutResponse(p);else await ch.writeValue(p);await new Promise(r=>setTimeout(r,30));}}
+function thermalPrint(lines,sysFn){
+  const bytes=escposBytes(lines);
+  const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px';
+  box.innerHTML=`<div class="panel" style="max-width:340px;width:100%"><h3>${L('थर्मल प्रिंट','Thermal print')}</h3>
+  <div class="actions" style="flex-direction:column"><button class="primary" id="tp_bt">${L('Bluetooth प्रिंटर (सीधा)','Bluetooth printer (direct)')}</button>
+  <button class="ghost" id="tp_raw">${L('RawBT ऐप से प्रिंट','Print with RawBT app')}</button>
+  ${sysFn?`<button class="ghost" id="tp_sys">${L('फोन का प्रिंट मेन्यू','Phone print menu')}</button>`:''}
+  <button class="ghost" id="tp_x">${L('बंद करें','Close')}</button></div></div>`;
+  document.body.append(box);
+  $('tp_x').onclick=()=>box.remove();
+  $('tp_bt').onclick=async()=>{try{await btWrite(bytes);toast(L('प्रिंट भेज दिया।','Sent to printer.'));box.remove();}catch(e){toast(e.message||String(e),true);}};
+  $('tp_raw').onclick=()=>{let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));location.href='intent:base64,'+btoa(bin)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';};
+  if(sysFn)$('tp_sys').onclick=()=>{box.remove();sysFn();};
+}
+function linesForBill(b){
+  const s=db.settings,cg=p2(b.tax/2),L2=[];
+  L2.push(['C',s.shopName],['C','Tiwari Gali, Khetrajpur'],['C','Sambalpur'] );
+  if(b.gst)L2.push(['C','GSTIN: '+(s.gstin||'-')]);
+  L2.push(['C',b.gst?'TAX INVOICE':'ESTIMATE - NOT GST INVOICE'],['-'],['LR','Bill',b.no],['LR','Date',fmtDate(b.date)],['LR','Pay',b.mode]);
+  if(b.customer)L2.push(['L','Cust: '+b.customer]);L2.push(['-']);
+  b.lines.forEach((l,n)=>{L2.push(['L',(n+1)+'. '+l.name]);L2.push(['LR','  '+qtyn(l.qty)+' '+l.unit+' x '+Number(l.rate).toFixed(2),Number(l.total).toFixed(2)]);});
+  L2.push(['-'],['LR','Subtotal',Number(b.subtotal).toFixed(2)]);
+  if(b.gst)L2.push(['LR','CGST',cg.toFixed(2)],['LR','SGST',p2(b.tax-cg).toFixed(2)]);
+  L2.push(['LR','TOTAL',Number(b.total).toFixed(2)],['-'],['C','Thank you! Visit again.']);return L2;
+}
+
 function printBill(id){
   const b=db.bills.find(x=>x.id===id);if(!b)return;
+  if(!window.__sysPrint){thermalPrint(linesForBill(b),()=>{window.__sysPrint=true;printBill(id);window.__sysPrint=false;});return;}
   const s=db.settings;
   const row=(l,v,cls)=>`<div class="pr ${cls||''}"><span>${l}</span><b>${v}</b></div>`;
   const cgst=p2(b.tax/2),sgst=p2(b.tax-cgst);
@@ -601,6 +681,36 @@ function downloadCSV(name,rows){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 
+
+/* ---------- Daily Ledger (separate storage, never mixed with main db) ---------- */
+const DL_KEY='sanwariaDailyLedgerV1';
+let dl=null,dlDay=todayStr();
+function dlLoad(){try{dl=JSON.parse(localStorage.getItem(DL_KEY))||{days:{}};if(!dl.days)dl={days:{}};}catch(e){dl={days:{}};}}
+function dlSave(){localStorage.setItem(DL_KEY,JSON.stringify(dl));}
+function dlGet(d){return dl.days[d]||{opening:null,entries:[]};}
+function dlTotals(d){const e=dlGet(d).entries,sum=t=>p2(e.filter(x=>x.type===t).reduce((a,x)=>a+x.amt,0));
+  const o=dlOpening(d),r={recv:sum('recv'),paid:sum('paid'),ctaken:sum('ctaken'),cgiven:sum('cgiven')};r.closing=p2(o+r.recv-r.paid);return r;}
+function dlOpening(d){const x=dlGet(d);if(x.opening!=null)return x.opening;
+  const prev=Object.keys(dl.days).filter(k=>k<d).sort().pop();return prev?dlTotals(prev).closing:0;}
+function bindDaily(){
+  $('dl_day').onchange=e=>{if(e.target.value){dlDay=e.target.value;render();}};
+  $('dl_saveopen').onclick=()=>{try{const v=num($('dl_open').value,L('Opening','Opening'),-1e12);dl.days[dlDay]=dlGet(dlDay);dl.days[dlDay].opening=p2(v);dlSave();toast(L('सेव हो गया।','Saved.'));render();}catch(e){toast(e.message,true);}};
+  if($('dl_autoopen'))$('dl_autoopen').onclick=()=>{dl.days[dlDay].opening=null;dlSave();render();};
+  $('dl_add').onclick=()=>{try{
+    const name=norm($('dl_name').value);if(!name)throw Error(L('नाम भरें।','Enter a name.'));
+    const amt=p2(num($('dl_amt').value,L('रकम','Amount')));if(!(amt>0))throw Error(L('रकम सही भरें।','Enter a valid amount.'));
+    const d=dl.days[dlDay]=dlGet(dlDay);d.entries.push({id:uid(),type:$('dl_type').value,name,amt});dlSave();toast(L('जुड़ गया।','Added.'));render();
+  }catch(e){toast(e.message,true);}};
+  document.querySelectorAll('[data-dl-del]').forEach(b=>b.onclick=()=>{if(!confirm(L('हटाएं?','Delete?')))return;const d=dl.days[dlDay];d.entries=d.entries.filter(x=>x.id!==b.dataset.dlDel);dlSave();render();});
+  $('dl_export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({dailyLedger:dl},null,1)],{type:'application/json'}));a.download='sanwaria-daily-ledger-'+todayStr()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);};
+  $('dl_restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.dailyLedger||!d.dailyLedger.days)throw Error(L('फाइल सही नहीं है।','Not a valid file.'));if(!confirm(L('Daily Ledger बदल जाएगा। आगे बढ़ें?','Daily Ledger will be replaced. Continue?')))return;dl=d.dailyLedger;dlSave();render();}catch(err){toast(err.message,true);}};
+  $('dl_print').onclick=()=>{const t=dlTotals(dlDay),dd=dlGet(dlDay),nm={recv:'Payment Received',paid:'Payment Done',ctaken:'Credit Taken',cgiven:'Credit Given'};
+    const lines=[['C','DAILY LEDGER'],['C',fmtDate(dlDay)],['-'],['LR','Opening',money(dlOpening(dlDay))],['-']];
+    dd.entries.forEach(e=>{lines.push(['L',e.name]);lines.push(['LR','  '+nm[e.type],money(e.amt)]);});
+    lines.push(['-'],['LR','Received',money(t.recv)],['LR','Paid',money(t.paid)],['LR','Credit Taken',money(t.ctaken)],['LR','Credit Given',money(t.cgiven)],['-'],['LR','CLOSING',money(t.closing)]);
+    thermalPrint(lines);};
+}
+
 /* ---------- backup ---------- */
 function bindBackup(){
   $('[data-back="down"]').onclick=()=>{
@@ -728,7 +838,7 @@ function doImport(){try{
 /* ---------- boot ---------- */
 let billFormOpen=false,purFormOpen=false,importOpen=false;
 document.addEventListener('DOMContentLoaded',()=>{
-  load();
+  load();dlLoad();
   $('backBtn').onclick=()=>{
     if(billFormOpen){billFormOpen=false;editingBill=null;billLines=[];render();return;}
     if(purFormOpen){purFormOpen=false;purLines=[];render();return;}
